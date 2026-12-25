@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<meta name="theme-color" content="#124b5a"><meta name="description" content="প্রতিদিনের দোকানের বাকি ও জমার সহজ হিসাব">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png">
+<title>দোকানের বাকি খাতা</title>
+<style>
+:root{--bg:#f2f6f7;--ink:#17313a;--teal:#124b5a;--line:#d4e0e3;--red:#a33232}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,"Noto Sans Bengali",sans-serif;font-size:19px}
+header{background:var(--teal);color:white;padding:23px 18px}h1{font-size:28px;margin:0 0 5px}header p{margin:0;font-size:15px}
+main{max-width:680px;margin:auto;padding:15px 12px 40px}.cards{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:15px}
+.card,.panel{background:#fff;border-radius:17px;padding:17px 15px;box-shadow:0 2px 8px #17313a12}
+.card small{display:block;font-size:15px;color:#536a70;margin-bottom:7px}.card strong{font-size:26px;display:block}.balance{grid-column:1/-1;background:#e1f1e9;border:1px solid #b8d9c8}.balance strong{font-size:34px;color:#155d3b}
+.panel{margin:14px 0}h2{font-size:22px;margin:0 0 14px}label{display:block;font-weight:750;font-size:18px;margin:14px 0 8px}
+input{width:100%;min-height:62px;border:2px solid var(--line);border-radius:13px;padding:13px 15px;font-size:22px;background:#fff;color:var(--ink)}
+input:focus{outline:3px solid #b9dfe4;border-color:#1b7180}.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+button{border:0;border-radius:13px;min-height:58px;padding:13px 16px;font-size:19px;font-weight:800;cursor:pointer}
+.primary{background:var(--teal);color:#fff;width:100%;margin-top:18px}.secondary{background:#e5eff1;color:var(--teal)}.danger{background:#fae8e8;color:var(--red);min-height:44px;font-size:15px;padding:8px 12px}
+.tx{border:1px solid var(--line);border-radius:14px;padding:14px;margin:10px 0;background:#fff}.top{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}.date{font-size:15px;color:#5d7076}.desc{font-weight:800;font-size:19px;margin-top:4px}.vals{display:flex;gap:14px;flex-wrap:wrap;font-size:16px;margin-top:10px}.vals b{font-size:18px}.empty{text-align:center;color:#60747a;padding:22px 8px;font-size:17px}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.actions button{flex:1}.note{font-size:14px;color:#60747a;line-height:1.55;margin:10px 2px}
+</style></head>
+<body>
+<header><h1>দোকানের বাকি খাতা</h1><p>প্রতিদিনের বাকি ও জমার হিসাব — বড় অক্ষরে, সহজে</p></header>
+<main>
+<section class="cards">
+<div class="card"><small>মোট বাকি নিয়েছ</small><strong id="totalDue">০ ৳</strong></div>
+<div class="card"><small>মোট জমা দিয়েছ</small><strong id="totalPaid">০ ৳</strong></div>
+<div class="card balance"><small>এখনো দোকানে বাকি</small><strong id="balance">০ ৳</strong></div>
+</section>
+<section class="panel"><h2>নতুন হিসাব যোগ করো</h2>
+<label for="date">তারিখ</label><input id="date" type="date">
+<label for="desc">কী নিয়েছ / বিবরণ (ইচ্ছা হলে)</label><input id="desc" type="text" placeholder="যেমন: চা, বিস্কুট, বাজার">
+<div class="row"><div><label for="due">আজ বাকি (টাকা)</label><input id="due" type="number" inputmode="decimal" min="0" step="1" placeholder="০"></div>
+<div><label for="paid">আজ জমা (টাকা)</label><input id="paid" type="number" inputmode="decimal" min="0" step="1" placeholder="০"></div></div>
+<button class="primary" id="add">হিসাব যোগ করো</button>
+<p class="note">যেদিন বাকি নেবে, “আজ বাকি” ঘরে লিখবে। টাকা পরিশোধ করলে “আজ জমা” ঘরে লিখবে। একই দিনে একাধিকবার হলে আলাদা হিসাব যোগ করবে।</p></section>
+<section class="panel"><h2>লেনদেনের তালিকা</h2><div id="transactions"><div class="empty">এখনো কোনো হিসাব যোগ করা হয়নি।</div></div>
+<div class="actions"><button class="secondary" id="export">হিসাব ডাউনলোড</button><button class="danger" id="clear">সব হিসাব মুছো</button></div>
+<p class="note">হিসাব এই ফোনের এই ব্রাউজারে সেভ থাকবে। মাঝে মাঝে “হিসাব ডাউনলোড” করে ব্যাকআপ রাখবে।</p></section>
+</main>
+<script>
+const $=id=>document.getElementById(id),KEY='dokanBakiKhata_v1';let items=[];
+try{items=JSON.parse(localStorage.getItem(KEY)||'[]');if(!Array.isArray(items))items=[]}catch(e){items=[]}
+const now=new Date();$('date').value=[now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');
+const fmt=n=>new Intl.NumberFormat('bn-BD',{maximumFractionDigits:0}).format(n||0)+' ৳';
+function recalc(){let b=0;items.sort((a,c)=>a.date.localeCompare(c.date)||a.id-c.id);items.forEach(x=>{b+=x.due-x.paid;x.running=b})}
+function save(){localStorage.setItem(KEY,JSON.stringify(items));render()}
+function render(){let d=items.reduce((s,x)=>s+x.due,0),p=items.reduce((s,x)=>s+x.paid,0);$('totalDue').textContent=fmt(d);$('totalPaid').textContent=fmt(p);$('balance').textContent=fmt(d-p);let host=$('transactions');host.innerHTML='';
+if(!items.length){host.innerHTML='<div class="empty">এখনো কোনো হিসাব যোগ করা হয়নি।</div>';return}
+[...items].reverse().forEach(x=>{let el=document.createElement('article');el.className='tx';let dt=x.date?new Date(x.date+'T00:00:00').toLocaleDateString('bn-BD',{day:'numeric',month:'short',year:'numeric'}):'তারিখ নেই';
+el.innerHTML=`<div class="top"><div><div class="date">${dt}</div><div class="desc"></div></div><button class="danger">মুছুন</button></div><div class="vals"><span>বাকি: <b>${fmt(x.due)}</b></span><span>জমা: <b>${fmt(x.paid)}</b></span><span>মোট বাকি: <b>${fmt(x.running)}</b></span></div>`;
+el.querySelector('.desc').textContent=x.desc||'লেনদেন';el.querySelector('button').onclick=()=>{if(confirm('এই হিসাবটি মুছতে চাও?')){items=items.filter(y=>y.id!==x.id);recalc();save()}};host.appendChild(el)})}
+$('add').onclick=()=>{let due=Number($('due').value||0),paid=Number($('paid').value||0);if(due<0||paid<0||(!due&&!paid)){alert('বাকি অথবা জমার টাকার পরিমাণ লিখো।');return}
+items.push({id:Date.now()+Math.random(),date:$('date').value,desc:$('desc').value.trim(),due,paid,running:0});recalc();save();$('desc').value='';$('due').value='';$('paid').value=''};
+$('clear').onclick=()=>{if(items.length&&confirm('সব হিসাব মুছে ফেলতে চাও? আগে ডাউনলোড করে রাখো।')){items=[];save()}};
+$('export').onclick=()=>{let rows=[['তারিখ','বিবরণ','আজ বাকি','আজ জমা','মোট বাকি'],...items.map(x=>[x.date,x.desc,x.due,x.paid,x.running])];let csv='\\uFEFF'+rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\\n');let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='dokaner-baki-hisab.csv';a.click();URL.revokeObjectURL(a.href)};
+recalc();render();if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+</script></body></html>
